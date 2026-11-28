@@ -22,7 +22,6 @@ import {
   KeyboardIcon,
   MonitorIcon,
   MousePointerClickIcon,
-  RefreshCwIcon,
   SearchIcon,
   ShieldAlertIcon,
 } from "lucide-react"
@@ -141,6 +140,24 @@ export function StudioStage({
     }
   }, [])
 
+  useEffect(() => {
+    if (config.mode !== "window" || status !== "idle") return
+    const onFocus = () => {
+      void refreshWindows()
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void refreshWindows()
+      }
+    }
+    window.addEventListener("focus", onFocus)
+    document.addEventListener("visibilitychange", onVisibility)
+    return () => {
+      window.removeEventListener("focus", onFocus)
+      document.removeEventListener("visibilitychange", onVisibility)
+    }
+  }, [config.mode, status, refreshWindows])
+
   const selectAppWindow = useCallback(
     (win: WindowInfo) => {
       onSelectWindow(win)
@@ -256,30 +273,16 @@ export function StudioStage({
             Window
           </Button>
           {config.mode === "window" && (
-            <>
-              <div className="relative">
-                <SearchIcon className="pointer-events-none absolute left-2 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  type="text"
-                  value={windowQuery}
-                  onChange={(e) => setWindowQuery(e.target.value)}
-                  placeholder="Search apps or windows..."
-                  className="h-6 w-48 rounded-sm border border-border bg-input pl-6.5 pr-2 text-xs text-foreground outline-none focus:border-ring"
-                />
-              </div>
-              <Button
-                variant="outline"
-                size="xs"
-                disabled={status !== "idle" || loadingWindows}
-                onClick={() => refreshWindows()}
-                className="gap-1.5 rounded-sm"
-              >
-                <RefreshCwIcon
-                  className={`size-3 ${loadingWindows ? "animate-spin" : ""}`}
-                />
-                Refresh Apps
-              </Button>
-            </>
+            <div className="relative">
+              <SearchIcon className="pointer-events-none absolute left-2 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="text"
+                value={windowQuery}
+                onChange={(e) => setWindowQuery(e.target.value)}
+                placeholder="Search apps or windows..."
+                className="h-6 w-48 rounded-sm border border-border bg-input pl-6.5 pr-2 text-xs text-foreground outline-none focus:border-ring"
+              />
+            </div>
           )}
           {config.mode === "region" && (
             <>
@@ -474,7 +477,7 @@ export function StudioStage({
                 {loadingWindows
                   ? "Scanning open application windows..."
                   : windows.length === 0
-                    ? "No application windows found. Open an app and click Refresh Apps."
+                    ? "No application windows found. Switch back after opening an app."
                     : "No windows match your search."}
               </p>
             ) : (

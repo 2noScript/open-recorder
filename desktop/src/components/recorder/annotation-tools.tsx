@@ -46,6 +46,7 @@ export function AnnotationTools({
               onClick={() =>
                 onChange(mode === tool.mode ? "none" : tool.mode)
               }
+              aria-label={tool.label}
               title={tool.label}
             >
               <Icon className="size-4" />
@@ -59,6 +60,7 @@ export function AnnotationTools({
         size="icon-sm"
         onClick={onUndo}
         disabled={!canUndo}
+        aria-label="Undo"
         title="Undo"
       >
         <Undo2Icon className="size-4" />

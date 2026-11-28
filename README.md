@@ -17,9 +17,10 @@ A lightweight, capture-first desktop screen recorder for macOS, Windows, and Lin
 
 ```text
 open-recorder/
-├── .agents/
-│   └── AGENTS.md             # Architecture and development guidelines
+├── AGENTS.md                 # Root workspace & agent guidelines
+├── .agents/rules/            # Modular rules (desktop, UI, web)
 ├── README.md
+├── web/                      # Next.js landing page (GitHub Pages)
 └── desktop/
     ├── package.json          # Frontend & Tauri CLI scripts
     ├── vite.config.ts

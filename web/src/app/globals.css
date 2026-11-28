@@ -2,19 +2,19 @@
 
 :root {
   --background: #181818;
-  --foreground: #f4f4f5;
+  --foreground: #d8d8d8;
   --card: #262626;
-  --card-foreground: #f4f4f5;
+  --card-foreground: #d8d8d8;
   --popover: #333333;
-  --popover-foreground: #f4f4f5;
+  --popover-foreground: #d8d8d8;
   --primary: #36b5ba;
-  --primary-foreground: #0b1617;
+  --primary-foreground: #142a2b;
   --secondary: #2e2e2e;
-  --secondary-foreground: #f4f4f5;
+  --secondary-foreground: #cccccc;
   --muted: #202020;
-  --muted-foreground: #a1a1aa;
-  --accent: #2e2e2e;
-  --accent-foreground: #f4f4f5;
+  --muted-foreground: #9d9d9d;
+  --accent: #353535;
+  --accent-foreground: #d8d8d8;
   --border: #363636;
   --ring: #36b5ba;
   --radius: 0.5rem;
@@ -38,9 +38,13 @@
   --color-border: var(--border);
   --color-ring: var(--ring);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
 }
 
 html {
+  font-size: 16px;
   scroll-behavior: smooth;
   background-color: var(--background);
   color: var(--foreground);

@@ -1,6 +1,6 @@
 [package]
 name = "open-recorder-desktop"
-version = "0.1.1"
+version = "0.1.2"
 description = "Open Recorder Desktop Application"
 authors = ["Open Recorder"]
 edition = "2021"
@@ -37,3 +37,12 @@ tauri-plugin-process = "2.4.0"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 cocoa = "0.22"
+
+# Keep local build artifacts small while preserving source locations in backtraces.
+[profile.dev]
+debug = "line-tables-only"
+incremental = false
+
+[profile.test]
+debug = "line-tables-only"
+incremental = false
