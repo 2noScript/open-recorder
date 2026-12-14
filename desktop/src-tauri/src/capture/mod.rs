@@ -712,6 +712,11 @@ pub fn display_ordinal_for_index(display_index: u32) -> usize {
 pub fn capture_display_preview(display_index: u32) -> AppResult<String> {
     #[cfg(target_os = "macos")]
     {
+        if !crate::commands::screen_recording_permission_granted() {
+            return Err(AppError::Recording(
+                "Screen Recording access is unavailable. Enable Open Recorder in System Settings, then quit and reopen the app.".into(),
+            ));
+        }
         let ordinal = display_ordinal_for_index(display_index);
         let display_num = (ordinal + 1).to_string();
         let tmp_path = std::env::temp_dir().join(format!(
@@ -720,17 +725,20 @@ pub fn capture_display_preview(display_index: u32) -> AppResult<String> {
             display_index
         ));
 
-        let status = Command::new("screencapture")
+        let output = Command::new("screencapture")
             .args(["-x", "-t", "jpg", "-D", &display_num])
             .arg(&tmp_path)
-            .status()
+            .output()
             .map_err(|e| AppError::Recording(format!("Failed to run screencapture: {e}")))?;
 
-        if !status.success() || !tmp_path.is_file() {
+        if !output.status.success() || !tmp_path.is_file() {
             let _ = std::fs::remove_file(&tmp_path);
-            return Err(AppError::Recording(
-                "Screen Recording permission is required to preview this display".into(),
-            ));
+            let detail = String::from_utf8_lossy(&output.stderr);
+            return Err(AppError::Recording(format!(
+                "Failed to capture display preview ({}): {}",
+                output.status,
+                detail.trim().lines().last().unwrap_or("no image was produced")
+            )));
         }
 
         let _ = Command::new("sips")

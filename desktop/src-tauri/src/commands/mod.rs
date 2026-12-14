@@ -415,11 +415,15 @@ extern "C" {
     fn CGRequestScreenCaptureAccess() -> bool;
 }
 
+#[cfg(target_os = "macos")]
+pub(crate) fn screen_recording_permission_granted() -> bool {
+    unsafe { CGPreflightScreenCaptureAccess() }
+}
+
 #[tauri::command]
 pub fn check_permissions() -> PermissionStatus {
     #[cfg(target_os = "macos")]
-    let screen_recording =
-        processor::resolve_binary("ffmpeg").is_some() && unsafe { CGPreflightScreenCaptureAccess() };
+    let screen_recording = screen_recording_permission_granted();
     #[cfg(not(target_os = "macos"))]
     let screen_recording = processor::resolve_binary("ffmpeg").is_some();
 
