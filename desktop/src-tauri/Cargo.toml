@@ -1,6 +1,6 @@
 [package]
 name = "open-recorder-desktop"
-version = "0.1.2"
+version = "0.1.3"
 description = "Open Recorder Desktop Application"
 authors = ["Open Recorder"]
 edition = "2021"

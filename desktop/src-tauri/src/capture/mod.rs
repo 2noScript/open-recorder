@@ -14,6 +14,9 @@ use crate::models::{
 };
 use crate::processor::require_ffmpeg;
 
+#[cfg(target_os = "macos")]
+mod system_audio;
+
 pub fn list_displays() -> AppResult<Vec<DisplayInfo>> {
     #[cfg(target_os = "macos")]
     {
@@ -202,6 +205,10 @@ fn compute_rms_i16(samples: &[i16]) -> f32 {
 struct ActiveCapture {
     child: Child,
     output_path: PathBuf,
+    #[cfg(target_os = "macos")]
+    system_audio_path: Option<PathBuf>,
+    #[cfg(target_os = "macos")]
+    has_microphone: bool,
     started_at: Instant,
     paused_total: Duration,
     paused_since: Option<Instant>,
@@ -251,13 +258,33 @@ impl CaptureManager {
         }
 
         let args = build_ffmpeg_capture_args(config, &output_path, &ffmpeg)?;
+        #[cfg(target_os = "macos")]
+        let system_audio_path = if config.system_audio {
+            let path = output_path.with_extension("system.m4a");
+            let ordinal = config
+                .display_index
+                .map(display_ordinal_for_index)
+                .unwrap_or(0) as u32;
+            system_audio::start(&path, ordinal)?;
+            Some(path)
+        } else {
+            None
+        };
+
         let child = Command::new(&ffmpeg)
             .args(&args)
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
             .spawn()
-            .map_err(|e| AppError::Recording(format!("Failed to launch FFmpeg: {e}")))?;
+            .map_err(|e| {
+                #[cfg(target_os = "macos")]
+                if let Some(path) = &system_audio_path {
+                    let _ = system_audio::stop();
+                    let _ = std::fs::remove_file(path);
+                }
+                AppError::Recording(format!("Failed to launch FFmpeg: {e}"))
+            })?;
 
         let stop_progress = Arc::new(AtomicBool::new(false));
         let stop_flag = Arc::clone(&stop_progress);
@@ -285,6 +312,10 @@ impl CaptureManager {
         *guard = Some(ActiveCapture {
             child,
             output_path,
+            #[cfg(target_os = "macos")]
+            system_audio_path,
+            #[cfg(target_os = "macos")]
+            has_microphone: config.mic_enabled,
             started_at,
             paused_total: Duration::ZERO,
             paused_since: None,
@@ -304,6 +335,10 @@ impl CaptureManager {
             .ok_or_else(|| AppError::Recording("No active recording".into()))?;
         if cap.paused_since.is_none() {
             cap.paused_since = Some(Instant::now());
+            #[cfg(target_os = "macos")]
+            if cap.system_audio_path.is_some() {
+                system_audio::pause();
+            }
             #[cfg(unix)]
             {
                 let pid = cap.child.id().to_string();
@@ -323,6 +358,10 @@ impl CaptureManager {
             .ok_or_else(|| AppError::Recording("No active recording".into()))?;
         if let Some(since) = cap.paused_since.take() {
             cap.paused_total += since.elapsed();
+            #[cfg(target_os = "macos")]
+            if cap.system_audio_path.is_some() {
+                system_audio::resume();
+            }
             #[cfg(unix)]
             {
                 let pid = cap.child.id().to_string();
@@ -361,6 +400,18 @@ impl CaptureManager {
             .wait()
             .map_err(|e| AppError::Recording(format!("Failed waiting for FFmpeg: {e}")))?;
 
+        #[cfg(target_os = "macos")]
+        if let Some(audio_path) = &cap.system_audio_path {
+            system_audio::stop()?;
+            if !status.success() || !cap.output_path.is_file() {
+                return Err(AppError::Recording(
+                    "Screen capture failed before system audio could be combined".into(),
+                ));
+            }
+            mux_system_audio(&cap.output_path, audio_path, cap.has_microphone)?;
+            let _ = std::fs::remove_file(audio_path);
+        }
+
         if !status.success() && !cap.output_path.exists() {
             return Err(AppError::Recording(
                 "FFmpeg exited without producing an output file".into(),
@@ -375,6 +426,56 @@ impl CaptureManager {
 
         Ok((cap.output_path, elapsed_ms))
     }
+}
+
+#[cfg(target_os = "macos")]
+fn mux_system_audio(
+    video_path: &Path,
+    audio_path: &Path,
+    has_microphone: bool,
+) -> AppResult<()> {
+    let ffmpeg = require_ffmpeg()?;
+    let mux_path = video_path.with_extension("mux.mp4");
+    let mut command = Command::new(ffmpeg);
+    command.args(["-y", "-i"]);
+    command.arg(video_path).arg("-i").arg(audio_path);
+    if has_microphone {
+        command.args([
+            "-filter_complex",
+            "[0:a:0][1:a:0]amix=inputs=2:duration=longest:dropout_transition=0[a]",
+            "-map",
+            "0:v:0",
+            "-map",
+            "[a]",
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+        ]);
+    } else {
+        command.args(["-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy"]);
+        command.args(["-c:a", "copy"]);
+    }
+    let output = command
+        .args(["-movflags", "+faststart"])
+        .arg(&mux_path)
+        .output()?;
+    if !output.status.success() {
+        let detail = String::from_utf8_lossy(&output.stderr);
+        let _ = std::fs::remove_file(&mux_path);
+        return Err(AppError::Audio(format!(
+            "Failed to combine system audio with video: {}",
+            detail
+                .lines()
+                .rev()
+                .find(|line| !line.trim().is_empty())
+                .unwrap_or("FFmpeg failed")
+        )));
+    }
+    std::fs::rename(mux_path, video_path)?;
+    Ok(())
 }
 
 fn build_ffmpeg_capture_args(

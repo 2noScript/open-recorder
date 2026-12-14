@@ -144,7 +144,7 @@ pub fn stop_mic_monitor(state: State<'_, AppState>) {
 }
 
 #[tauri::command]
-pub fn start_recording(
+pub async fn start_recording(
     config: RecordingConfig,
     app: AppHandle,
     state: State<'_, AppState>,
@@ -174,7 +174,7 @@ pub fn resume_recording(app: AppHandle, state: State<'_, AppState>) -> AppResult
 }
 
 #[tauri::command]
-pub fn stop_recording(
+pub async fn stop_recording(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> AppResult<Recording> {

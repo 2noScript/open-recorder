@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSScreenCaptureUsageDescription</key>
+    <string>Open Recorder needs access to your screen to record it.</string>
+    <key>NSAudioCaptureUsageDescription</key>
+    <string>Open Recorder needs access to system audio to include desktop sound in recordings.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Open Recorder needs access to your microphone when you enable voice recording.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Open Recorder needs access to your camera when you enable the camera overlay.</string>
+</dict>
+</plist>

@@ -26,7 +26,9 @@ import { Button } from "@/components/ui/button"
 import {
   hideMainWindow,
   hideMiniBar,
+  hideOverlayWindow,
   openRecordingsDir,
+  setInputTracking,
   setOverlayIgnoreCursor,
   showMainWindow,
   showMiniBar,
@@ -65,6 +67,7 @@ export function RecorderPage() {
   const [selectedWindow, setSelectedWindow] = useState<WindowInfo | null>(null)
   const [showCountdown, setShowCountdown] = useState(false)
   const [pendingCountdown, setPendingCountdown] = useState(false)
+  const [captureError, setCaptureError] = useState<string | null>(null)
 
   const recorder = useScreenRecorder()
   const analyzer = useAudioAnalyzer()
@@ -155,11 +158,16 @@ export function RecorderPage() {
               }
             : null
       try {
+        setCaptureError(null)
         await recorder.start(cfg, targetRegion, selectedDisplay)
         await hideMainWindow().catch(() => {})
         await showMiniBar().catch(() => {})
-      } catch {
+      } catch (error) {
         recorder.reset()
+        setCaptureError(String(error))
+        await setInputTracking(false, false).catch(() => {})
+        await hideOverlayWindow().catch(() => {})
+        await showMainWindow().catch(() => {})
       }
     },
     [region.region, recorder, selectedDisplay, selectedWindow]
@@ -189,7 +197,13 @@ export function RecorderPage() {
   }, [refreshStorage, resetRecorder])
 
   const handleStop = useCallback(async () => {
-    await recorder.stop()
+    try {
+      await recorder.stop()
+    } catch (error) {
+      setCaptureError(String(error))
+      recorder.reset()
+      await showMainWindow().catch(() => {})
+    }
     await hideMiniBar().catch(() => {})
   }, [recorder])
 
@@ -484,6 +498,12 @@ export function RecorderPage() {
           </Button>
         </div>
       </header>
+
+      {captureError && (
+        <div role="alert" className="shrink-0 border-b border-destructive/40 bg-destructive/10 px-4 py-2 text-xs text-destructive">
+          Recording failed: {captureError}
+        </div>
+      )}
 
       {/* Main Content (kept mounted so switching tabs is instant) */}
       <main

@@ -42,7 +42,7 @@ Open Recorder is a **desktop-only, capture-first screen recorder** built with Ta
 ## 4. Future / Optional Enhancements
 
 - [ ] Native application window enumeration (`list_windows`) for single-window capture.
-- [ ] Native macOS System Audio capture via ScreenCaptureKit alongside microphone mixing.
+- [x] Native macOS System Audio capture via ScreenCaptureKit alongside microphone mixing.
 - [ ] Hardware NVENC/VAAPI encoder selection on Windows/Linux.
 - [ ] Camera PiP composited directly into the FFmpeg output stream.
 - [ ] Code signing, notarization, and release packaging (`.dmg`, `.msi`, `.AppImage`).
